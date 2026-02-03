@@ -1,0 +1,1463 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  ShoppingBag, Calculator, Shapes, CheckCircle, Trophy, Home, ArrowRight,
+  Smile, Meh, Frown, Brain, Info, Calendar, Star, Coins,
+  Clock, ArrowUp, ArrowDown, Search, Grid, Move, Type, Palette,
+  Zap
+} from 'lucide-react';
+
+// import wordsData from './data/words.json';
+
+// --- BANCOS DE DADOS & UTILITÁRIOS ---
+
+const WORDS = {
+  3: ['SOL', 'LUZ', 'PÃO', 'GOL', 'MAR', 'SAL', 'COR', 'LAR', 'GÁS', 'UVA', 'CÉU', 'MEL', 'OVO', 'REI', 'MÃO', 'PÉ', 'BOI', 'SÓS', 'VÓS', 'NÓS'],
+  4: ['CASA', 'GATO', 'VIDA', 'AMOR', 'BOLO', 'FOGO', 'ÁGUA', 'MESA', 'VOS', 'LUAR', 'AUTO', 'DADO', 'LEÃO', 'PEIX', 'RODA', 'SINO', 'VELA', 'VILA', 'SAPO', 'LAGO'],
+  5: ['PORTA', 'LIVRO', 'PAPEL', 'NAVIO', 'FESTA', 'MUNDO', 'TERRA', 'CHUVA', 'CARTA', 'CHAVE', 'COFRE', 'FORNO', 'GRADE', 'HARPA', 'ÍNDIO', 'JANTA', 'LIMÃO', 'METAL', 'NUVEM', 'PEDRA']
+};
+
+const CATEGORIES = {
+  living: { title: 'VIVO', items: ['GATO', 'CACHORRO', 'FLOR', 'ÁRVORE', 'PÁSSARO', 'PEIXE', 'MENINO', 'ABELHA', 'LEÃO', 'TIGRE', 'CAVALO', 'BORBOLETA', 'PLANTA', 'GALO', 'VACA', 'GAFANHOTO'] },
+  obj: { title: 'OBJETO', items: ['PEDRA', 'GARFO', 'MESA', 'CARRO', 'LIVRO', 'SAPATO', 'CANETA', 'CADEIRA', 'RELÓGIO', 'MARTELO', 'TELEFONE', 'GARRAFA', 'TESOURA', 'CHAVE', 'RÁDIO', 'LÂMPADA'] },
+  edible: { title: 'ALIMENTO', items: ['MAÇÃ', 'PÃO', 'BOLO', 'ARROZ', 'SUCO', 'OVO', 'LEITE', 'QUEIJO', 'BANANA', 'CARNE', 'PEIXE', 'SOPA', 'UVA', 'PERA', 'MILHO', 'MEL'] },
+  inedible: { title: 'OBJETO', items: ['TIJOLO', 'VIDRO', 'TELEFONE', 'PAPEL', 'MOEDA', 'PREGO', 'LÁPIS', 'CINZA', 'AREIA', 'FERRO', 'CIMENTO', 'PLÁSTICO', 'PAPELÃO', 'FIO', 'CORDA', 'VASSOURA'] }
+};
+
+const ANTONYMS = [
+  { w: 'ALTO', a: 'BAIXO' }, { w: 'QUENTE', a: 'FRIO' }, { w: 'CLARO', a: 'ESCURO' },
+  { w: 'ABERTO', a: 'FECHADO' }, { w: 'RÁPIDO', a: 'LENTO' }, { w: 'DIA', a: 'NOITE' },
+  { w: 'GRANDE', a: 'PEQUENO' }, { w: 'FORTE', a: 'FRACO' }, { w: 'BOM', a: 'MAU' },
+  { w: 'DOCE', a: 'AMARGO' }, { w: 'PESADO', a: 'LEVE' }, { w: 'CHEIO', a: 'VAZIO' },
+  { w: 'LIMPO', a: 'SUJO' }, { w: 'CARO', a: 'BARATO' }, { w: 'CEDO', a: 'TARDE' }
+];
+
+const ASSOCIATIONS = [
+  { q: 'PÉ -> SAPATO | MÃO -> ?', a: 'LUVA', o: ['GORRO', 'CINTO', 'MEIA'] },
+  { q: 'PÁSSARO -> VOA | PEIXE -> ?', a: 'NADA', o: ['CORRE', 'PULA', 'GRITA'] },
+  { q: 'LÂMPADA -> LUZ | TORNEIRA -> ?', a: 'ÁGUA', o: ['FOGO', 'VENTO', 'TERRA'] },
+  { q: 'LIVRO -> LER | CAMA -> ?', a: 'DORMIR', o: ['COMER', 'ANDAR', 'BALAR'] },
+  { q: 'DENTE -> ESCOVA | CABELO -> ?', a: 'PENTE', o: ['SABÃO', 'CREME', 'TESOURA'] },
+  { q: 'CACHORRO -> LATE | GATO -> ?', a: 'MIA', o: ['CANTA', 'FALA', 'UIVA'] },
+  { q: 'INVERNO -> FRIO | VERÃO -> ?', a: 'CALOR', o: ['CHUVA', 'NEVE', 'VENTO'] },
+  { q: 'MANUAL -> CARRO | REMOS -> ?', a: 'BARCO', o: ['AVIÃO', 'TREM', 'BICICLETA'] },
+  { q: 'MÉDICO -> HOSPITAL | PROFESSOR -> ?', a: 'ESCOLA', o: ['TEATRO', 'CINEMA', 'MERCADO'] },
+  { q: 'SOL -> DIA | LUA -> ?', a: 'NOITE', o: ['TARDE', 'MANHÃ', 'CREPÚSCULO'] }
+];
+
+const RHYMES = [
+  { w: 'GATO', r: 'RATO', o: ['BOLO', 'CASA', 'GELO'] },
+  { w: 'MÃO', r: 'PÃO', o: ['PÉ', 'DEDO', 'LAR'] },
+  { w: 'CASA', r: 'ASA', o: ['PORTA', 'MESA', 'LIVRO'] },
+  { w: 'JANELA', r: 'PANELA', o: ['CHÃO', 'TELHADO', 'TETO'] },
+  { w: 'CÉU', r: 'VÉU', o: ['MAR', 'SOL', 'LUA'] },
+  { w: 'PENTE', r: 'DENTE', o: ['BOCA', 'OLHO', 'NARIZ'] },
+  { w: 'BOLA', r: 'MOLA', o: ['CAMPO', 'APITO', 'REDE'] },
+  { w: 'SACO', r: 'MACO', o: ['FORNO', 'POTE', 'BALDE'] }
+];
+
+const SYLLABLES = [
+  { w: 'BANANA', count: 3 }, { w: 'CASA', count: 2 }, { w: 'SOL', count: 1 },
+  { w: 'TELEFONE', count: 4 }, { w: 'SAPATO', count: 3 }, { w: 'GATO', count: 2 },
+  { w: 'BORBOLETA', count: 4 }, { w: 'MESA', count: 2 }, { w: 'PÃO', count: 1 },
+  { w: 'COMPUTADOR', count: 4 }, { w: 'ÁRVORE', count: 3 }, { w: 'PAPEL', count: 2 }
+];
+
+const MATH_OPS = [
+  { n1: 5, n2: 3, res: 8, op: '+' }, { n1: 10, n2: 4, res: 6, op: '-' },
+  { n1: 7, n2: 2, res: 9, op: '+' }, { n1: 4, n2: 2, res: 2, op: '-' },
+  { n1: 3, n2: 3, res: 6, op: '+' }, { n1: 8, n2: 5, res: 3, op: '-' },
+  { n1: 6, n2: 2, res: 8, op: '+' }, { n1: 9, n2: 3, res: 6, op: '-' },
+  { n1: 2, n2: 4, res: 6, op: '+' }, { n1: 5, n2: 5, res: 10, op: '+' }
+];
+
+const ICONS = ['⭐', '🍎', '🚗', '🐶', '⚽', '🏠', '⏰', '💡', '☂️', '👓', '🎁', '🚀', '🌈', '🍦', '🎈', '🎨'];
+
+// const WORDS = wordsData.words;
+// const CATEGORIES = wordsData.categories;
+// const ANTONYMS = wordsData.antonyms;
+// const ASSOCIATIONS = wordsData.associations;
+// const RHYMES = wordsData.rhymes;
+// const SYLLABLES = wordsData.syllables;
+// const MATH_OPS = wordsData.mathOps;
+// const ICONS = wordsData.icons;
+
+
+// --- UTILITÁRIOS ---
+
+const shuffle = (array) => {
+  const result = [...array];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+};
+
+
+// --- GERADOR DE CONTEÚDO ---
+
+const generateGame = (type, difficulty, cycle) => {
+  // Ajuste de dificuldade (1-15 scale)
+  let baseDiff = 3; // Easy
+  if (difficulty === 'medium') baseDiff = 7;
+  if (difficulty === 'hard') baseDiff = 12;
+
+  const scaledDiff = baseDiff + (cycle * 0.7);
+
+  switch (type) {
+    case 'memory': {
+      let count = 2;
+      if (difficulty === 'medium') count = 3;
+      if (difficulty === 'hard') count = 5;
+
+      const allWords = [...WORDS[3], ...WORDS[4], ...WORDS[5]];
+      const items = shuffle(allWords).slice(0, count);
+      return {
+        type: 'memory',
+        title: 'Lista de Compras',
+        description: `Memorize estes ${count} itens.`,
+        data: { items },
+        icon: ShoppingBag,
+        color: 'bg-emerald-100',
+        textColor: 'text-emerald-800'
+      };
+    }
+    case 'logic': {
+      const isSemantic = Math.random() > 0.5;
+      const isNumbers = Math.random() > 0.5;
+      let group, options, intruder, answer;
+
+      if (isSemantic) {
+        const categories = [
+          { name: 'FRUTAS', items: ['BANANA', 'MAÇÃ', 'UVA', 'PERA', 'MANGA', 'CAJU', 'MORANGO', 'ABACAXI'], intruders: ['CADEIRA', 'MARTELO', 'CARRO', 'SAPATO', 'CANETA', 'TIJOLO'] },
+          { name: 'ANIMAIS', items: ['CACHORRO', 'GATO', 'LEÃO', 'ELEFANTE', 'ZEBRA', 'GIRAFA', 'COELHO'], intruders: ['BOLO', 'MESA', 'LÁPIS', 'MEIA', 'GARFO', 'PEDRA'] },
+          { name: 'FERRAMENTAS', items: ['MARTELO', 'CHAVE DE FENDA', 'ALICATE', 'SERROTE', 'NÍVEL', 'FURADEIRA'], intruders: ['LARANJA', 'GATO', 'NUVEM', 'LIVRO', 'PÁSSARO'] },
+          { name: 'MÓVEIS', items: ['SOFÁ', 'CAMA', 'MESA', 'CADEIRA', 'ARMÁRIO', 'ESTANTE'], intruders: ['CARRO', 'LEÃO', 'BANANA', 'TIGRE', 'PEIXE'] }
+        ];
+        const cat = categories[Math.floor(Math.random() * categories.length)];
+        group = cat.name;
+
+        const numOptions = scaledDiff > 5 ? 4 : 3;
+        const targetIntruder = cat.intruders[Math.floor(Math.random() * cat.intruders.length)];
+        const targetCorrect = shuffle(cat.items).slice(0, numOptions - 1);
+
+        options = shuffle([...targetCorrect, targetIntruder]);
+        answer = targetIntruder;
+      } else if (isNumbers) {
+        group = 'NÚMEROS PARES';
+        const correct = ['2', '4', '6', '8', '10', '12', '14', '16', '18', '20'];
+        const intruders = ['3', '5', '7', '9', '11', '13', '15', '17', '19'];
+
+        const numOptions = scaledDiff > 5 ? 4 : 3;
+        const targetIntruder = intruders[Math.floor(Math.random() * intruders.length)];
+        const targetCorrect = shuffle(correct).slice(0, numOptions - 1);
+
+        options = shuffle([...targetCorrect, targetIntruder]);
+        answer = targetIntruder;
+      } else {
+        group = 'NÚMEROS ÍMPARES';
+        const correct = ['1', '3', '5', '7', '9', '11', '13', '15', '17', '19'];
+        const intruders = ['2', '4', '6', '8', '10', '12', '14', '16', '18', '20'];
+
+        const numOptions = scaledDiff > 5 ? 4 : 3;
+        const targetIntruder = intruders[Math.floor(Math.random() * intruders.length)];
+        const targetCorrect = shuffle(correct).slice(0, numOptions - 1);
+
+        options = shuffle([...targetCorrect, targetIntruder]);
+        answer = targetIntruder;
+      }
+
+      return {
+        type: 'logic',
+        title: 'O Intruso',
+        description: `Qual NÃO pertence ao grupo?`,
+        data: { group, options, answer },
+        icon: Shapes,
+        color: 'bg-blue-100',
+        textColor: 'text-blue-800'
+      };
+    }
+    case 'calc': {
+      return {
+        type: 'change',
+        title: 'TROCO CERTO',
+        description: 'CALCULE O TROCO.',
+        data: { price, pay, options: opts, answer: ans },
+        icon: Coins,
+        color: 'bg-amber-100',
+        textColor: 'text-amber-800'
+      };
+    }
+      const n1 = Math.floor(Math.random() * (scaledDiff * 1.5)) + 1;
+      const n2 = Math.floor(Math.random() * (scaledDiff * 1.5)) + 1;
+      const ans = n1 + n2;
+      const opts = [ans, ans + 2, ans - 2, ans + 5].filter(n => n >= 0);
+      // Remover duplicatas nas opções
+      const uniqueOpts = [...new Set(opts)];
+      while (uniqueOpts.length < 4) uniqueOpts.push((uniqueOpts[uniqueOpts.length - 1] || 0) + 7);
+
+      return {
+        type: 'calc',
+        title: 'MATEMÁTICA',
+        description: 'QUANTO É A SOMA?',
+        data: { q: `${n1} + ${n2}`, options: shuffle(uniqueOpts), answer: ans },
+        icon: Calculator,
+        color: 'bg-amber-100',
+        textColor: 'text-amber-800'
+      };
+  }
+    case 'sequence': {
+  const start = Math.floor(Math.random() * 10) + 1;
+  const step = Math.floor(Math.random() * 3) + 1;
+  const seq = [start, start + step, start + (step * 2), start + (step * 3)];
+  const hiddenIdx = 3;
+  const ans = seq[hiddenIdx];
+  seq[hiddenIdx] = '?';
+
+  const opts = shuffle([ans, ans + step, ans - step, ans + (step * 2)]);
+
+  return {
+    type: 'sequence',
+    title: 'COMPLETE A SÉRIE',
+    description: 'QUAL O PRÓXIMO NÚMERO?',
+    data: { sequence: seq, options: opts, answer: ans },
+    icon: ArrowRight,
+    color: 'bg-purple-100',
+    textColor: 'text-purple-800'
+  };
+}
+    case 'sorting': {
+
+  const isLivingPair = Math.random() > 0.5;
+  const pair = isLivingPair ? ['living', 'obj'] : ['edible', 'inedible'];
+  const catA = CATEGORIES[pair[0]];
+  const catB = CATEGORIES[pair[1]];
+  const itemA = catA.items[Math.floor(Math.random() * catA.items.length)];
+
+  const title = isLivingPair ? 'VIVO OU OBJETO?' : 'ALIMENTO OU OBJETO?';
+
+  return {
+    type: 'sorting',
+    title: title,
+    description: `ISSO É UM(A)...`,
+    data: { item: itemA, correctCat: catA.title, catA: catA.title, catB: catB.title },
+    icon: Move,
+    color: 'bg-orange-100',
+    textColor: 'text-orange-800'
+  };
+}
+    case 'spatial': {
+  const gridSize = scaledDiff > 10 ? 5 : (scaledDiff > 6 ? 4 : 3);
+  const cellCount = gridSize * gridSize;
+  const targetCount = Math.min(2 + Math.floor(scaledDiff / 2.5), 8);
+  const targets = [];
+  while (targets.length < targetCount) {
+    const r = Math.floor(Math.random() * cellCount);
+    if (!targets.includes(r)) targets.push(r);
+  }
+  return {
+    type: 'spatial',
+    title: 'ONDE ESTAVA?',
+    description: 'MEMORIZE OS QUADRADOS ILUMINADOS.',
+    data: { gridSize, targets },
+    icon: Grid,
+    color: 'bg-indigo-100',
+    textColor: 'text-indigo-800'
+  };
+}
+    case 'focus': {
+  const targetIcon = ICONS[Math.floor(Math.random() * ICONS.length)];
+  const distractorIcons = ICONS.filter(i => i !== targetIcon);
+  const totalItems = 8 + Math.floor(scaledDiff); // Menos items no fácil
+  const items = [];
+  let targetCount = 0;
+
+  for (let i = 0; i < totalItems; i++) {
+    if (Math.random() > (scaledDiff > 5 ? 0.7 : 0.6)) {
+      items.push({ icon: targetIcon, isTarget: true });
+      targetCount++;
+    } else {
+      items.push({ icon: distractorIcons[Math.floor(Math.random() * distractorIcons.length)], isTarget: false });
+    }
+  }
+  if (targetCount === 0) { items[0] = { icon: targetIcon, isTarget: true }; }
+
+  return {
+    type: 'focus',
+    title: 'Atenção Total',
+    description: `Toque em todos os ${targetIcon}`,
+    data: { items: shuffle(items), targetIcon },
+    icon: Search,
+    color: 'bg-red-100',
+    textColor: 'text-red-800'
+  };
+}
+    case 'ordering': {
+  const count = 3 + (scaledDiff > 6 ? 1 : 0);
+  const nums = [];
+  while (nums.length < count) {
+    const n = Math.floor(Math.random() * 50) + 1;
+    if (!nums.includes(n)) nums.push(n);
+  }
+  return {
+    type: 'ordering',
+    title: 'ORDEM CRESCENTE',
+    description: 'DO MENOR PARA O MAIOR.',
+    data: { numbers: nums, correct: [...nums].sort((a, b) => a - b) },
+    icon: ArrowUp,
+    color: 'bg-cyan-100',
+    textColor: 'text-cyan-800'
+  };
+}
+    case 'words': {
+  const len = scaledDiff < 6 ? 3 : (scaledDiff < 10 ? 4 : 5);
+  const word = WORDS[len][Math.floor(Math.random() * WORDS[len].length)];
+
+  return {
+    type: 'words',
+    title: 'Monta Palavras',
+    description: 'Que palavra é essa?',
+    data: { scrambled: shuffle(word.split('')), answer: word },
+    icon: Type,
+    color: 'bg-pink-100',
+    textColor: 'text-pink-800'
+  };
+}
+    case 'colors': {
+  const colors = [
+    { name: 'VERMELHO', hex: 'text-red-500', val: 'red' },
+    { name: 'AZUL', hex: 'text-blue-500', val: 'blue' },
+    { name: 'VERDE', hex: 'text-green-500', val: 'green' },
+    { name: 'AMARELO', hex: 'text-yellow-500', val: 'yellow' }
+  ];
+
+  const textObj = colors[Math.floor(Math.random() * 4)];
+  const isTargetMatch = Math.random() > 0.5;
+  let colorObj;
+
+  if (isTargetMatch) {
+    colorObj = textObj;
+  } else {
+    const otherColors = colors.filter(c => c.val !== textObj.val);
+    colorObj = otherColors[Math.floor(Math.random() * otherColors.length)];
+  }
+
+  return {
+    type: 'colors',
+    title: 'Cor e Palavra',
+    description: 'A cor da tinta é igual à cor da palavra?',
+    data: { text: textObj.name, colorClass: colorObj.hex, isMatch: (textObj.val === colorObj.val) },
+    icon: Palette,
+    color: 'bg-slate-100',
+    textColor: 'text-slate-900'
+  };
+}
+    case 'antonyms': {
+  const item = ANTONYMS[Math.floor(Math.random() * ANTONYMS.length)];
+  const others = shuffle(ANTONYMS.filter(a => a.a !== item.a)).slice(0, 3).map(a => a.a);
+  return {
+    type: 'antonyms', title: 'Oposto', description: `Qual o OPOSTO de ${item.w}?`,
+    data: { q: item.w, answer: item.a, options: shuffle([item.a, ...others]) },
+    icon: Type, color: 'bg-slate-100', textColor: 'text-slate-800'
+  };
+}
+    case 'odd_even': {
+  const num = Math.floor(Math.random() * 99) + 1;
+  const isEven = num % 2 === 0;
+  return {
+    type: 'odd_even', title: 'PAR OU ÍMPAR?', description: `O NÚMERO ${num} É...`,
+    data: { q: num, answer: isEven ? 'PAR' : 'ÍMPAR', options: ['PAR', 'ÍMPAR'] },
+    icon: Calculator, color: 'bg-emerald-100', textColor: 'text-emerald-800'
+  };
+}
+    case 'associations': {
+  const item = ASSOCIATIONS[Math.floor(Math.random() * ASSOCIATIONS.length)];
+  return {
+    type: 'associations', title: 'Associação', description: 'Complete a lógica:',
+    data: { q: item.q, answer: item.a, options: shuffle([item.a, ...item.o]) },
+    icon: Brain, color: 'bg-blue-100', textColor: 'text-blue-800'
+  };
+}
+    case 'time': {
+  const h = Math.floor(Math.random() * 11) + 1;
+  const m = Math.random() > 0.5 ? 30 : 0;
+  const isFuture = Math.random() > 0.5;
+  const add = (Math.random() > 0.5 ? 1 : 2);
+  const newH = isFuture ? ((h + add + 12) % 12 || 12) : ((h - add + 12) % 12 || 12);
+  const timeStr = `${h}:${m === 0 ? '00' : '30'}`;
+  const desc = isFuture ? `Se agora são ${timeStr}, que horas serão daqui a ${add}h?` : `Se agora são ${timeStr}, que horas eram há ${add}h?`;
+
+  const options = [
+    `${newH}:${m === 0 ? '00' : '30'}`,
+    `${(newH + 1) % 12 || 12}:${m === 0 ? '00' : '30'}`,
+    `${(newH - 1 + 12) % 12 || 12}:${m === 0 ? '00' : '30'}`,
+    `${(newH + 2) % 12 || 12}:${m === 0 ? '00' : '30'}`
+  ];
+
+  return {
+    type: 'time', title: 'Relógio', description: desc,
+    data: { q: '', answer: `${newH}:${m === 0 ? '00' : '30'}`, options: [...new Set(options)].sort() },
+    icon: Clock, color: 'bg-purple-100', textColor: 'text-purple-800'
+  };
+}
+    case 'patterns': {
+  const shapes = ['🍎', '⭐', '🚗', '⚽'];
+  const s1 = shapes[Math.floor(Math.random() * shapes.length)];
+  const s2 = shapes.filter(s => s !== s1)[Math.floor(Math.random() * (shapes.length - 1))];
+  return {
+    type: 'patterns', title: 'Padrão', description: 'O que vem a seguir?',
+    data: { q: `${s1} - ${s2} - ${s1} - ?`, answer: s2, options: [s1, s2] },
+    icon: Shapes, color: 'bg-orange-100', textColor: 'text-orange-800'
+  };
+}
+    case 'counting': {
+  const target = ICONS[Math.floor(Math.random() * ICONS.length)];
+  const count = 3 + Math.floor(Math.random() * 3);
+  return {
+    type: 'counting', title: 'Contagem', description: `Quantos ${target} você vê?`,
+    data: { target, count }, icon: Search, color: 'bg-yellow-100', textColor: 'text-yellow-800'
+  };
+}
+    case 'directions': {
+  const targetDir = ['Cima', 'Baixo', 'Esquerda', 'Direita'][Math.floor(Math.random() * 4)];
+  return {
+    type: 'directions',
+    title: 'Direção',
+    description: `Toque na seta: ${targetDir.toUpperCase()}`,
+    data: { targetDir },
+    icon: Move,
+    color: 'bg-blue-100',
+    textColor: 'text-blue-800'
+  };
+}
+    case 'faces': {
+  const candidates = [
+    { name: 'Carlos', icon: '👨‍🦳', gender: 'm' },
+    { name: 'Maria', icon: '👩‍🦳', gender: 'f' },
+    { name: 'João', icon: '👴', gender: 'm' },
+    { name: 'Ana', icon: '👵', gender: 'f' },
+    { name: 'José', icon: '👨', gender: 'm' },
+    { name: 'Tereza', icon: '👩', gender: 'f' }
+  ];
+  const person = candidates[Math.floor(Math.random() * candidates.length)];
+  return {
+    type: 'faces', title: 'CONHEÇA ALGUÉM', description: `MEMORIZE O NOME ${person.gender === 'm' ? 'DELE' : 'DELA'}:`,
+    data: { ...person, name: person.name.toUpperCase() }, icon: Smile, color: 'bg-pink-100', textColor: 'text-pink-800'
+  };
+}
+    case 'difference': {
+  const icon = ICONS[Math.floor(Math.random() * ICONS.length)];
+  const odd = ICONS.filter(i => i !== icon)[Math.floor(Math.random() * (ICONS.length - 1))];
+  return {
+    type: 'difference', title: 'O Diferente', description: 'Toque no que NÃO é igual aos outros:',
+    data: { icon, odd }, icon: Shapes, color: 'bg-slate-100', textColor: 'text-slate-800'
+  };
+}
+    case 'detail': {
+  const pairs = [
+    { main: 'Q', target: 'O' },
+    { main: 'M', target: 'N' },
+    { main: 'E', target: 'F' },
+    { main: 'B', target: '8' },
+    { main: 'S', target: '5' },
+    { main: 'V', target: 'W' },
+    { main: 'G', target: 'C' },
+    { main: 'X', target: 'K' }
+  ];
+  const pair = pairs[Math.floor(Math.random() * pairs.length)];
+  const gridSize = scaledDiff > 8 ? 5 : 4;
+
+  return {
+    type: 'detail',
+    title: 'Olho de Águia',
+    description: `Encontre o ${pair.target} entre os ${pair.main}s:`,
+    data: { ...pair, gridSize },
+    icon: Search,
+    color: 'bg-indigo-100',
+    textColor: 'text-indigo-800'
+  };
+}
+    case 'syllables': {
+  const item = SYLLABLES[Math.floor(Math.random() * SYLLABLES.length)];
+  return {
+    type: 'syllables', title: 'Sílabas', description: `Quantas SÍLABAS tem a palavra ${item.w}?`,
+    data: { q: item.w, answer: item.count.toString(), options: ['1', '2', '3', '4'].sort() },
+    icon: Type, color: 'bg-blue-100', textColor: 'text-blue-800'
+  };
+}
+    case 'rhymes': {
+  const item = RHYMES[Math.floor(Math.random() * RHYMES.length)];
+  return {
+    type: 'rhymes', title: 'Rimas', description: `O que rima com ${item.w}?`,
+    data: { q: item.w, answer: item.r, options: shuffle([item.r, ...item.o]) },
+    icon: Brain, color: 'bg-pink-100', textColor: 'text-pink-800'
+  };
+}
+    case 'math_ops': {
+  const item = MATH_OPS[Math.floor(Math.random() * MATH_OPS.length)];
+  return {
+    type: 'math_ops', title: 'Operação', description: `Qual o sinal correto?`,
+    data: { q: `${item.n1} ? ${item.n2} = ${item.res}`, answer: item.op, options: ['+', '-', 'x', '/'] },
+    icon: Calculator, color: 'bg-amber-100', textColor: 'text-amber-800'
+  };
+}
+    case 'vowels': {
+  const word = WORDS[4][Math.floor(Math.random() * WORDS[4].length)];
+  const count = word.match(/[AEIOUÁÉÍÓÚ]/g)?.length || 0;
+  return {
+    type: 'vowels', title: 'Vogais', description: `Quantas VOGAIS tem a palavra ${word}?`,
+    data: { q: word, answer: count.toString(), options: ['1', '2', '3', '4'].sort() },
+    icon: Type, color: 'bg-emerald-100', textColor: 'text-emerald-800'
+  };
+}
+    case 'initial_letter': {
+  const word = WORDS[5][Math.floor(Math.random() * WORDS[5].length)];
+  const initial = word[0];
+  const others = ['A', 'B', 'C', 'D', 'E'].filter(l => l !== initial).slice(0, 2);
+  return {
+    type: 'initial_letter', title: 'Letra Inicial', description: `Qual a PRIMEIRA letra de ${word}?`,
+    data: { q: word, answer: initial, options: [initial, ...others].sort() },
+    icon: Type, color: 'bg-purple-100', textColor: 'text-purple-800'
+  };
+}
+    case 'money': {
+  const v1 = [1, 5, 10][Math.floor(Math.random() * 3)];
+  const v2 = [1, 5, 10][Math.floor(Math.random() * 3)];
+  const total = v1 + v2;
+  return {
+    type: 'money', title: 'Dinheiro', description: `Quanto tem no total?`,
+    data: { q: `🪙${v1} + 🪙${v2}`, answer: `R$ ${total}`, options: [`R$ ${total}`, `R$ ${total + 2}`, `R$ ${total - 1}`].sort() },
+    icon: Coins, color: 'bg-yellow-100', textColor: 'text-yellow-800'
+  };
+}
+    case 'categories_item': {
+  const catKey = Object.keys(CATEGORIES)[Math.floor(Math.random() * 4)];
+  const item = CATEGORIES[catKey].items[0];
+  const catName = CATEGORIES[catKey].title;
+  return {
+    type: 'categories_item', title: 'CATEGORIAS', description: `"${item}" PERTENCE A QUAL GRUPO?`,
+    data: { q: item, answer: catName, options: ['VIVO', 'OBJETO', 'ALIMENTO', 'LUGAR'] },
+    icon: Grid, color: 'bg-orange-100', textColor: 'text-orange-800'
+  };
+}
+    case 'opposites_list': {
+  const item = ANTONYMS[Math.floor(Math.random() * ANTONYMS.length)];
+  return {
+    type: 'opposites_list', title: 'Antônimos', description: `Qual é o OPOSTO de ${item.w}?`,
+    data: { q: item.w, answer: item.a, options: shuffle([item.a, 'GATO', 'SOL', 'CASA']) },
+    icon: Brain, color: 'bg-slate-100', textColor: 'text-slate-800'
+  };
+}
+    case 'alphabetical': {
+  const pool = WORDS[3];
+  const w1 = pool[Math.floor(Math.random() * pool.length)];
+  let w2 = pool[Math.floor(Math.random() * pool.length)];
+  if (w1 === w2) w2 = pool[(pool.indexOf(w1) + 1) % pool.length];
+  const first = w1 < w2 ? w1 : w2;
+  return {
+    type: 'alphabetical', title: 'Alfabeto', description: `Qual palavra vem primeiro no dicionário?`,
+    data: { q: `${w1} ou ${w2}?`, answer: first, options: [w1, w2].sort() },
+    icon: ArrowDown, color: 'bg-cyan-100', textColor: 'text-cyan-800'
+  };
+}
+    case 'missing_letter': {
+  const candidates = [
+    { q: 'C _ S A', a: 'A' },
+    { q: 'G _ T O', a: 'A' },
+    { q: 'B _ L O', a: 'O' },
+    { q: 'F _ G O', a: 'O' }
+  ];
+  const item = candidates[Math.floor(Math.random() * candidates.length)];
+  return {
+    type: 'missing_letter', title: 'Letra que falta', description: `Complete a palavra: ${item.q}`,
+    data: { q: item.q, answer: item.a, options: ['A', 'E', 'O', 'I'].sort() },
+    icon: Type, color: 'bg-pink-100', textColor: 'text-pink-800'
+  };
+}
+    default: return null;
+  }
+};
+
+const getDayPlan = (day) => {
+  const cycle = Math.floor((day - 1) / 30);
+  const availableTypes = [
+    'memory', 'logic', 'calc', 'sequence', 'sorting', 'spatial', 'focus', 'ordering', 'words', 'colors',
+    'antonyms', 'odd_even', 'associations', 'time', 'patterns', 'counting', 'directions', 'faces', 'difference', 'detail',
+    'syllables', 'rhymes', 'math_ops', 'vowels', 'initial_letter', 'money', 'categories_item', 'opposites_list', 'alphabetical', 'missing_letter'
+  ];
+
+  // Embaralhar tipos para garantir que a ordem mude a cada dia
+  // Usamos Math.random() mas garantimos um shuffle robusto
+  const shuffledTypes = shuffle(availableTypes);
+
+  const session = [];
+
+  // 10 Exercícios Fácil (tipos 0-9)
+  for (let i = 0; i < 10; i++) {
+    session.push(generateGame(shuffledTypes[i], 'easy', cycle));
+  }
+
+  // 10 Exercícios Médio (tipos 10-19)
+  for (let i = 10; i < 20; i++) {
+    session.push(generateGame(shuffledTypes[i], 'medium', cycle));
+  }
+
+  // 10 Exercícios Difícil (tipos 20-29)
+  for (let i = 20; i < 30; i++) {
+    session.push(generateGame(shuffledTypes[i], 'hard', cycle));
+  }
+
+  return shuffle(session); // Embaralha a ordem final dos exercícios no dia
+};
+
+// --- COMPONENTES UI ---
+
+const Button = ({ children, onClick, className = "", variant = "primary", size = "normal", disabled = false }) => {
+  const baseStyle = "rounded-2xl font-bold transition-all transform active:scale-95 shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed";
+
+  const variants = {
+    primary: "bg-blue-600 text-white hover:bg-blue-700 border-b-4 border-blue-800",
+    secondary: "bg-white text-gray-800 border-2 border-gray-200 hover:bg-gray-50",
+    success: "bg-green-600 text-white hover:bg-green-700 border-b-4 border-green-800",
+    danger: "bg-red-100 text-red-700 hover:bg-red-200",
+    outline: "border-2 border-blue-600 text-blue-600 hover:bg-blue-50",
+    warning: "bg-yellow-400 text-slate-900 hover:bg-yellow-500 border-b-4 border-yellow-600"
+  };
+
+  const sizes = {
+    normal: "py-4 px-6 text-lg",
+    large: "py-6 px-8 text-2xl w-full",
+    small: "py-2 px-4 text-sm"
+  };
+
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={`${baseStyle} ${variants[variant]} ${sizes[size]} ${className}`}
+    >
+      {children}
+    </button>
+  );
+};
+
+const Card = ({ children, className = "" }) => (
+  <div className={`bg-white rounded-3xl shadow-lg p-6 border-2 border-gray-100 ${className}`}>
+    {children}
+  </div>
+);
+
+const ProgressBar = ({ current, total }) => {
+  const w = (current / total) * 100;
+  return (
+    <div className="w-full bg-gray-200 h-2 rounded-full mb-4">
+      <div className="bg-blue-500 h-2 rounded-full transition-all duration-500" style={{ width: `${w}%` }}></div>
+    </div>
+  );
+};
+
+const FeedbackModal = ({ message, isOpen, onClose, type = 'error' }) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 text-center animate-in zoom-in slide-in-from-bottom-8 duration-300">
+        <div className={`w-20 h-20 rounded-full mx-auto mb-6 flex items-center justify-center ${type === 'error' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}>
+          {type === 'error' ? <Frown size={48} /> : <Smile size={48} />}
+        </div>
+        <h2 className="text-2xl font-black text-slate-800 mb-4">{message}</h2>
+        <Button size="large" variant={type === 'error' ? 'primary' : 'success'} onClick={onClose} className="w-full">
+          Entendido
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+// --- JOGOS ---
+
+const MemoryGame = ({ game, onComplete }) => {
+  const [phase, setPhase] = useState('memorize'); // memorize, recall
+  const [selected, setSelected] = useState([]);
+  const [options, setOptions] = useState([]);
+
+  useEffect(() => {
+    if (phase === 'recall') {
+      // Criar distratores
+      const pool = [...WORDS[3], ...WORDS[4], ...WORDS[5], ...CATEGORIES.obj.items];
+      const dist = shuffle(pool.filter(w => !game.data.items.includes(w))).slice(0, 4);
+      setOptions(shuffle([...game.data.items, ...dist]));
+    }
+  }, [phase]);
+
+  const handleToggle = (item) => {
+    if (!selected.includes(item)) {
+      const newSel = [...selected, item];
+      setSelected(newSel);
+      // Verifica
+      const allCorrect = game.data.items.every(i => newSel.includes(i));
+      if (allCorrect && newSel.length === game.data.items.length) {
+        setTimeout(() => onComplete(100), 500);
+      } else if (!game.data.items.includes(item)) {
+        onComplete(0, "Ops, esse não estava na lista!");
+        setSelected(selected.filter(s => s !== item)); // Desmarca
+      }
+    }
+  };
+
+  if (phase === 'memorize') {
+    return (
+      <div className="flex flex-col items-center space-y-6 pt-4">
+        <h2 className="text-3xl text-slate-800 font-black text-center">MEMORIZE A LISTA:</h2>
+        <div className="grid grid-cols-1 gap-4 w-full">
+          {game.data.items.map((item, i) => (
+            <div key={i} className="bg-emerald-50 text-emerald-900 border-2 border-emerald-200 p-4 rounded-xl text-center text-2xl font-bold">
+              {item}
+            </div>
+          ))}
+        </div>
+        <Button size="large" variant="success" onClick={() => setPhase('recall')}>PRONTO</Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <h2 className="text-3xl text-center mb-6 font-black text-slate-800">SELECIONE OS {game.data.items.length} ITENS:</h2>
+      <div className="grid grid-cols-2 gap-3 pb-20">
+        {options.map((opt, i) => (
+          <button
+            key={i}
+            onClick={() => handleToggle(opt)}
+            disabled={selected.includes(opt)}
+            className={`p-4 rounded-xl font-bold text-lg border-2 ${selected.includes(opt) ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'}`}
+          >
+            {selected.includes(opt) && <CheckCircle className="inline mr-2" size={16} />}
+            {opt}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const GenericSelectionGame = ({ game, onComplete }) => {
+  // Para Logic, Calc, Change, Sequence
+  const hasBigBox = !['time', 'odd_even'].includes(game.type);
+
+  return (
+    <div className="flex flex-col items-center space-y-6 pt-4">
+      {hasBigBox && (
+        <div className={`p-12 rounded-3xl ${game.color} w-full text-center border-4 border-slate-200 shadow-inner bg-white`}>
+          <div className={`${['sequence', 'patterns', 'math_ops', 'money', 'alphabetical', 'logic'].includes(game.type) ? 'text-4xl' : 'text-6xl'} font-black ${game.type === 'colors' ? game.data.colorClass : 'text-slate-800'}`}>
+            {game.type === 'logic' && game.data.group}
+            {game.type === 'calc' && game.data.q}
+            {game.type === 'change' && (
+              <div className="text-4xl space-y-2">
+                <div>Preço: R$ {game.data.price},00</div>
+                <div>Pagou: R$ {game.data.pay},00</div>
+              </div>
+            )}
+            {game.type === 'sequence' && game.data.sequence.join(' - ')}
+            {game.type === 'colors' && game.data.text}
+            {game.type === 'associations' ? (
+              <div className="text-3xl space-y-2">
+                {game.data.q.split('|').map((part, i) => (
+                  <div key={i}>{part.trim()}</div>
+                ))}
+              </div>
+            ) : (
+              game.type === 'money' ? (
+                <div className="text-3xl whitespace-nowrap overflow-visible">
+                  {game.data.q}
+                </div>
+              ) : (
+                !['logic', 'calc', 'change', 'sequence', 'colors', 'associations'].includes(game.type) && game.data.q
+              )
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 w-full gap-4">
+        {game.type === 'colors' ? (
+          <>
+            <Button size="large" variant="success" onClick={() => game.data.isMatch ? onComplete(50) : onComplete(0, 'Errado!')}>Sim</Button>
+            <Button size="large" variant="danger" onClick={() => !game.data.isMatch ? onComplete(50) : onComplete(0, 'Errado!')}>Não</Button>
+          </>
+        ) : (
+          game.data.options.map((opt, i) => (
+            <Button
+              key={i}
+              variant="secondary"
+              size="large"
+              onClick={() => {
+                const isCorrect = (opt === game.data.answer);
+                if (isCorrect) onComplete(50);
+                else onComplete(0, 'Tente novamente');
+              }}
+            >
+              {opt}
+            </Button>
+          ))
+        )}
+      </div>
+    </div>
+  );
+};
+
+const SortingGame = ({ game, onComplete }) => {
+  return (
+    <div className="flex flex-col items-center space-y-8 pt-4">
+      <div className="bg-white p-10 rounded-full shadow-lg border-4 border-orange-100">
+        <span className="text-4xl font-bold text-slate-800">{game.data.item}</span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 w-full">
+        <Button
+          className="h-32 text-xl"
+          variant="secondary"
+          onClick={() => game.data.correctCat === game.data.catA ? onComplete(40) : onComplete(0, 'Ops!')}
+        >
+          {game.data.catA}
+        </Button>
+        <Button
+          className="h-32 text-xl"
+          variant="secondary"
+          onClick={() => game.data.correctCat === game.data.catB ? onComplete(40) : onComplete(0, 'Ops!')}
+        >
+          {game.data.catB}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+const SpatialGame = ({ game, onComplete }) => {
+  const [phase, setPhase] = useState('watch'); // watch, recall
+  const [userPattern, setUserPattern] = useState([]);
+  const [showTarget, setShowTarget] = useState(false);
+
+  useEffect(() => {
+    if (phase === 'watch') {
+      setTimeout(() => setShowTarget(true), 500);
+      setTimeout(() => {
+        setShowTarget(false);
+        setPhase('recall');
+      }, 2500); // 2 segundos para ver
+    }
+  }, []);
+
+  const handleCellClick = (idx) => {
+    if (phase !== 'recall') return;
+
+    // Se clicar certo
+    if (game.data.targets.includes(idx)) {
+      if (!userPattern.includes(idx)) {
+        const newUser = [...userPattern, idx];
+        setUserPattern(newUser);
+        if (newUser.length === game.data.targets.length) {
+          setTimeout(() => onComplete(60), 500);
+        }
+      }
+    } else {
+      // Erro
+      onComplete(0, "Aqui não tinha nada!");
+    }
+  };
+
+  return (
+    <div className="flex flex-col items-center pt-4">
+      {phase === 'recall' && (
+        <h3 className="mb-8 text-3xl font-black text-slate-800 text-center">
+          REPITA O PADRÃO
+        </h3>
+      )}
+
+      <div
+        className="grid gap-4 bg-slate-200 p-4 rounded-2xl"
+        style={{ gridTemplateColumns: `repeat(${game.data.gridSize}, 1fr)` }}
+      >
+        {Array.from({ length: game.data.gridSize * game.data.gridSize }).map((_, i) => {
+          let isActive = false;
+          if (phase === 'watch' && showTarget && game.data.targets.includes(i)) isActive = true;
+          if (phase === 'recall' && userPattern.includes(i)) isActive = true;
+
+          return (
+            <div
+              key={i}
+              onClick={() => handleCellClick(i)}
+              className={`w-16 h-16 rounded-xl transition-all duration-300 transform
+                                ${isActive ? 'bg-indigo-500 scale-105 shadow-lg shadow-indigo-500/50' : 'bg-white shadow-sm'}
+                            `}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+const FocusGame = ({ game, onComplete }) => {
+  const [found, setFound] = useState(0);
+  const totalTargets = game.data.items.filter(i => i.isTarget).length;
+
+  const handleTap = (item, index) => {
+    if (item.found) return;
+
+    if (item.isTarget) {
+      item.found = true; // Mutação local rápida para UI
+      setFound(prev => prev + 1);
+      if (found + 1 >= totalTargets) {
+        setTimeout(() => onComplete(50), 500);
+      }
+    } else {
+      // Penalidade ou feedback visual
+    }
+  };
+
+  return (
+    <div className="h-full flex flex-col">
+      <div className="flex justify-between items-center mb-4 bg-red-50 p-4 rounded-xl">
+        <span className="text-red-800 font-bold">Encontre:</span>
+        <span className="text-4xl">{game.data.targetIcon}</span>
+        <span className="text-red-800 font-bold">{found}/{totalTargets}</span>
+      </div>
+
+      <div className="grid grid-cols-4 gap-4">
+        {game.data.items.map((item, i) => (
+          <button
+            key={i}
+            onClick={(e) => {
+              if (!item.found && item.isTarget) {
+                e.currentTarget.classList.add('opacity-0', 'scale-150');
+                handleTap(item, i);
+              } else if (!item.isTarget) {
+                e.currentTarget.classList.add('shake');
+                setTimeout(() => e.currentTarget.classList.remove('shake'), 500);
+              }
+            }}
+            className="bg-white rounded-xl h-20 text-4xl shadow-sm flex items-center justify-center transition-all active:scale-90"
+          >
+            {item.icon}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const OrderingGame = ({ game, onComplete }) => {
+  const [selected, setSelected] = useState([]);
+
+  const handleSelect = (num) => {
+    const nextNeeded = game.data.correct[selected.length];
+    if (num === nextNeeded) {
+      const newSel = [...selected, num];
+      setSelected(newSel);
+      if (newSel.length === game.data.numbers.length) {
+        setTimeout(() => onComplete(50), 500);
+      }
+    } else {
+      onComplete(0, 'Ops! Procure o menor número disponível.');
+    }
+  };
+
+  return (
+    <div className="flex flex-col space-y-4 pt-4">
+      <div className="flex gap-2 min-h-[80px] justify-center bg-cyan-50 p-4 rounded-2xl mb-8">
+        {selected.map((n, i) => (
+          <div key={i} className="w-12 h-12 bg-cyan-600 text-white rounded-full flex items-center justify-center font-bold text-xl animate-in zoom-in">{n}</div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        {game.data.numbers.map((n, i) => (
+          <Button
+            key={i}
+            variant="secondary"
+            disabled={selected.includes(n)}
+            className={selected.includes(n) ? 'opacity-0' : ''}
+            onClick={() => handleSelect(n)}
+          >
+            {n}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const WordBuilderGame = ({ game, onComplete }) => {
+  const [built, setBuilt] = useState([]);
+  const [pool, setPool] = useState(game.data.scrambled.map((l, i) => ({ l, i }))); // track index to allow duplicate letters
+
+  const handleLetterClick = (letterObj) => {
+    setBuilt([...built, letterObj]);
+    setPool(pool.filter(p => p.i !== letterObj.i));
+  };
+
+  const handleReset = () => {
+    setBuilt([]);
+    setPool(game.data.scrambled.map((l, i) => ({ l, i })));
+  };
+
+  useEffect(() => {
+    const word = built.map(b => b.l).join('');
+    if (word === game.data.answer) {
+      setTimeout(() => onComplete(50), 500);
+    } else if (built.length === game.data.answer.length) {
+      onComplete(0, 'Tente novamente!');
+      handleReset();
+    }
+  }, [built]);
+
+  return (
+    <div className="flex flex-col justify-center space-y-10 pt-4">
+      <div className="flex justify-center gap-2 min-h-[80px] bg-pink-50 p-6 rounded-2xl">
+        {game.data.answer.split('').map((_, i) => (
+          <div key={i} className="w-14 h-14 border-b-4 border-pink-300 flex items-center justify-center text-3xl font-bold text-pink-800">
+            {built[i] ? built[i].l : ''}
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap justify-center gap-4">
+        {pool.map((obj) => (
+          <button
+            key={obj.i}
+            onClick={() => handleLetterClick(obj)}
+            className="w-16 h-16 bg-white shadow-md rounded-xl text-2xl font-bold text-slate-700 border-2 border-slate-200 active:scale-90"
+          >
+            {obj.l}
+          </button>
+        ))}
+      </div>
+
+      <Button size="small" variant="secondary" onClick={handleReset} className="self-center">Limpar</Button>
+    </div>
+  );
+};
+
+const FaceMemoryGame = ({ game, onComplete }) => {
+  const [phase, setPhase] = useState('memorize');
+  const [options, setOptions] = useState([]);
+
+  useEffect(() => {
+    if (phase === 'recall') {
+      const candidates = [
+        { name: 'Carlos', gender: 'm' },
+        { name: 'Maria', gender: 'f' },
+        { name: 'João', gender: 'm' },
+        { name: 'Ana', gender: 'f' },
+        { name: 'José', gender: 'm' },
+        { name: 'Tereza', gender: 'f' }
+      ];
+      const others = shuffle(candidates.filter(n => n.name !== game.data.name))
+        .slice(0, 2)
+        .map(p => p.name);
+      setOptions(shuffle([game.data.name, ...others]));
+    }
+  }, [phase]);
+
+  if (phase === 'memorize') {
+    return (
+      <div className="text-center pt-10 space-y-8">
+        <div className="text-9xl bg-white w-40 h-40 flex items-center justify-center rounded-full mx-auto shadow-lg border-4 border-pink-100">
+          {game.data.icon}
+        </div>
+        <h2 className="text-4xl font-black text-slate-800">
+          {game.data.gender === 'm' ? 'Este é o' : 'Esta é a'} {game.data.name}
+        </h2>
+        <Button size="large" onClick={() => setPhase('recall')}>Pronto</Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="text-center pt-10 space-y-8">
+      <div className="text-9xl bg-white w-40 h-40 flex items-center justify-center rounded-full mx-auto shadow-lg border-4 border-pink-100">
+        {game.data.icon}
+      </div>
+      <h2 className="text-3xl font-black text-slate-800">Qual o nome {game.data.gender === 'm' ? 'dele' : 'dela'}?</h2>
+      <div className="grid gap-4 w-full">
+        {options.map((opt, i) => (
+          <Button key={i} size="large" variant="secondary" onClick={() => opt === game.data.name ? onComplete(60) : onComplete(0, 'Ops! O nome era ' + game.data.name)}>
+            {opt}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const CountingGame = ({ game, onComplete }) => {
+  const [grid] = useState(() => {
+    const items = Array(12).fill(null).map(() => Math.random() > 0.6 ? game.data.target : '⚪');
+    // Forçar contagem correta
+    let current = items.filter(i => i === game.data.target).length;
+    while (current < game.data.count) {
+      const idx = Math.floor(Math.random() * items.length);
+      if (items[idx] === '⚪') { items[idx] = game.data.target; current++; }
+    }
+    while (current > game.data.count) {
+      const idx = Math.floor(Math.random() * items.length);
+      if (items[idx] === game.data.target) { items[idx] = '⚪'; current--; }
+    }
+    return items;
+  });
+
+  return (
+    <div className="space-y-8 pt-4">
+      <div className="grid grid-cols-4 gap-4 p-6 bg-yellow-50 rounded-3xl">
+        {grid.map((icon, i) => (
+          <div key={i} className="text-4xl aspect-square flex items-center justify-center bg-white rounded-xl shadow-sm">{icon}</div>
+        ))}
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        {[game.data.count - 1, game.data.count, game.data.count + 1].map(n => (
+          <Button key={n} size="large" variant="secondary" onClick={() => n === game.data.count ? onComplete(50) : onComplete(0, 'Contagem incorreta!')}>
+            {n}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const DirectionGame = ({ game, onComplete }) => {
+  const { targetDir } = game.data;
+
+  return (
+    <div className="text-center space-y-10 pt-10">
+      <div className="grid grid-cols-2 gap-8 max-w-xs mx-auto">
+        {['Cima', 'Baixo', 'Esquerda', 'Direita'].map(dir => {
+          const Icon = dir === 'Cima' ? ArrowUp : dir === 'Baixo' ? ArrowDown : ArrowRight;
+          const rotation = dir === 'Esquerda' ? 'rotate-180' : dir === 'Direita' ? 'rotate-0' : '';
+          return (
+            <button key={dir} onClick={() => dir === targetDir ? onComplete(40) : onComplete(0, 'Direção errada!')}
+              className="bg-white p-6 rounded-3xl shadow-xl border-4 border-slate-100 flex items-center justify-center active:scale-90 transition-all">
+              <Icon size={48} className={`text-slate-800 ${rotation}`} />
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  );
+};
+
+const OddOneOutGame = ({ game, onComplete }) => {
+  const [items] = useState(() => shuffle([game.data.icon, game.data.icon, game.data.icon, game.data.icon, game.data.odd]));
+
+  return (
+    <div className="grid grid-cols-2 gap-6 pt-10">
+      {items.map((icon, i) => (
+        <button key={i} onClick={() => icon === game.data.odd ? onComplete(40) : onComplete(0, 'Este é igual aos outros!')}
+          className="text-6xl bg-white aspect-square rounded-3xl shadow-lg border-2 border-slate-50 flex items-center justify-center active:bg-red-50">
+          {icon}
+        </button>
+      ))}
+    </div>
+  );
+};
+
+const LetterSearchGame = ({ game, onComplete }) => {
+  const { main, target, gridSize } = game.data;
+  const [grid] = useState(() => {
+    const total = gridSize * gridSize;
+    const arr = Array(total).fill(main);
+    arr[Math.floor(Math.random() * total)] = target;
+    return arr;
+  });
+
+  return (
+    <div
+      className="grid gap-3 pt-6"
+      style={{ gridTemplateColumns: `repeat(${gridSize}, 1fr)` }}
+    >
+      {grid.map((letter, i) => (
+        <button key={i} onClick={() => letter === target ? onComplete(50) : onComplete(0, `Isso é um ${main}!`)}
+          className="text-4xl font-black text-slate-300 bg-white aspect-square rounded-xl shadow-sm flex items-center justify-center active:text-red-500">
+          {letter}
+        </button>
+      ))}
+    </div>
+  );
+};
+
+// --- RENDERIZADOR MASTER ---
+
+export default function App() {
+  const [view, setView] = useState('welcome');
+  const [userProfile, setUserProfile] = useState(() => {
+    const saved = localStorage.getItem('neurofit_profile');
+    return saved ? JSON.parse(saved) : {
+      name: 'Hélio',
+      streak: 0,
+      currentDay: 1,
+      points: 0,
+      lastPlayed: null
+    };
+  });
+
+  useEffect(() => {
+    localStorage.setItem('neurofit_profile', JSON.stringify(userProfile));
+  }, [userProfile]);
+
+  const [todaysExercises, setTodaysExercises] = useState([]);
+  const [gameIdx, setGameIdx] = useState(0);
+  const [score, setScore] = useState(0);
+  const [feedback, setFeedback] = useState({ isOpen: false, message: '', type: 'error' });
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return "Bom Dia";
+    if (hour >= 12 && hour < 18) return "Boa Tarde";
+    return "Boa Noite";
+  };
+
+  useEffect(() => {
+    setTodaysExercises(getDayPlan(userProfile.currentDay));
+  }, [userProfile.currentDay]);
+
+  const handleStart = () => {
+    setGameIdx(0);
+    setScore(0);
+    setView('game');
+  };
+
+  const handleGameComplete = (pts, errorMessage = null) => {
+    if (errorMessage) {
+      setFeedback({ isOpen: true, message: errorMessage, type: 'error' });
+      return;
+    }
+
+    const newScore = score + pts;
+    setScore(newScore);
+
+    if (gameIdx < todaysExercises.length - 1) {
+      setGameIdx(gameIdx + 1);
+    } else {
+      // Fim do dia
+      setUserProfile(prev => ({
+        ...prev,
+        currentDay: prev.currentDay + 1,
+        streak: prev.streak + 1,
+        points: prev.points + newScore
+      }));
+      setView('summary');
+    }
+  };
+
+  const currentGame = todaysExercises[gameIdx];
+
+  const renderGame = () => {
+    if (!currentGame) return null;
+
+    const commonProps = { game: currentGame, onComplete: handleGameComplete };
+
+    return (
+      <div className="flex flex-col h-screen max-w-md mx-auto bg-slate-50 overflow-hidden">
+        {/* Header do Jogo */}
+        <div className={`p-4 ${currentGame.color} flex justify-between items-center shadow-sm z-10`}>
+          <div className="flex items-center gap-2">
+            <currentGame.icon className={`w-6 h-6 ${currentGame.textColor}`} />
+            <span className={`font-bold ${currentGame.textColor}`}>{currentGame.title}</span>
+          </div>
+          <div className="text-sm font-bold opacity-50 bg-white/50 px-2 py-1 rounded">
+            {gameIdx + 1}/{todaysExercises.length}
+          </div>
+        </div>
+
+        {/* Área do Jogo */}
+        <div className="flex-1 p-6 overflow-y-auto">
+          <p className="text-center text-slate-800 text-3xl font-black mb-8 leading-tight text-pretty">
+            {(() => {
+              const desc = currentGame.description;
+              if (desc.includes('PRÓXIMO')) {
+                const parts = desc.split('PRÓXIMO');
+                return <>{parts[0]}<span className="bg-indigo-600 text-white px-3 py-1 rounded-xl mx-1 inline-block transform -rotate-1 shadow-sm">PRÓXIMO</span>{parts[1]}</>;
+              }
+              if (desc.includes('PRIMEIRA')) {
+                const parts = desc.split('PRIMEIRA');
+                return <>{parts[0]}<span className="bg-emerald-600 text-white px-3 py-1 rounded-xl mx-1 inline-block transform rotate-1 shadow-sm">PRIMEIRA</span>{parts[1]}</>;
+              }
+              if (desc.includes('NÃO')) {
+                const parts = desc.split('NÃO');
+                return <>{parts[0]}<span className="bg-red-600 text-white px-3 py-1 rounded-xl mx-1 inline-block transform -rotate-1 shadow-sm font-black">NÃO</span>{parts[1]}</>;
+              }
+              if (desc.includes('OPOSTO')) {
+                const parts = desc.split('OPOSTO');
+                return <>{parts[0]}<span className="bg-amber-500 text-white px-3 py-1 rounded-xl mx-1 inline-block transform rotate-1 shadow-sm font-black">OPOSTO</span>{parts[1]}</>;
+              }
+              if (desc.includes('VOGAIS')) {
+                const parts = desc.split('VOGAIS');
+                return <>{parts[0]}<span className="bg-violet-600 text-white px-3 py-1 rounded-xl mx-1 inline-block transform -rotate-1 shadow-sm font-black">VOGAIS</span>{parts[1]}</>;
+              }
+              if (desc.includes('SÍLABAS')) {
+                const parts = desc.split('SÍLABAS');
+                return <>{parts[0]}<span className="bg-sky-500 text-white px-3 py-1 rounded-xl mx-1 inline-block transform rotate-1 shadow-sm font-black">SÍLABAS</span>{parts[1]}</>;
+              }
+              if (desc.includes('TROCO')) {
+                const parts = desc.split('TROCO');
+                return <>{parts[0]}<span className="bg-amber-600 text-white px-3 py-1 rounded-xl mx-1 inline-block transform -rotate-1 shadow-sm font-black">TROCO</span>{parts[1]}</>;
+              }
+              return desc;
+            })()}
+          </p>
+
+          {['logic', 'calc', 'sequence', 'change', 'colors', 'antonyms', 'odd_even', 'associations', 'time', 'patterns',
+            'syllables', 'rhymes', 'math_ops', 'vowels', 'initial_letter', 'money', 'categories_item', 'opposites_list', 'alphabetical', 'missing_letter'
+          ].includes(currentGame.type) && <GenericSelectionGame key={gameIdx} {...commonProps} />}
+          {currentGame.type === 'memory' && <MemoryGame key={gameIdx} {...commonProps} />}
+          {currentGame.type === 'sorting' && <SortingGame key={gameIdx} {...commonProps} />}
+          {currentGame.type === 'spatial' && <SpatialGame key={gameIdx} {...commonProps} />}
+          {currentGame.type === 'focus' && <FocusGame key={gameIdx} {...commonProps} />}
+          {currentGame.type === 'ordering' && <OrderingGame key={gameIdx} {...commonProps} />}
+          {currentGame.type === 'words' && <WordBuilderGame key={gameIdx} {...commonProps} />}
+          {currentGame.type === 'faces' && <FaceMemoryGame key={gameIdx} {...commonProps} />}
+          {currentGame.type === 'counting' && <CountingGame key={gameIdx} {...commonProps} />}
+          {currentGame.type === 'directions' && <DirectionGame key={gameIdx} {...commonProps} />}
+          {currentGame.type === 'difference' && <OddOneOutGame key={gameIdx} {...commonProps} />}
+          {currentGame.type === 'detail' && <LetterSearchGame key={gameIdx} {...commonProps} />}
+        </div>
+
+        <FeedbackModal
+          isOpen={feedback.isOpen}
+          message={feedback.message}
+          type={feedback.type}
+          onClose={() => setFeedback({ ...feedback, isOpen: false })}
+        />
+      </div>
+    );
+  };
+
+  if (view === 'game') return renderGame();
+
+  if (view === 'summary') return (
+    <div className="h-screen bg-slate-50 flex items-center justify-center p-6 text-center">
+      <div className="max-w-md w-full animate-in zoom-in duration-500">
+        <Trophy className="mx-auto text-yellow-500 mb-6" size={80} />
+        <h1 className="text-3xl font-bold text-slate-800 mb-2">Dia Concluído!</h1>
+        <p className="text-slate-500 mb-8">+ {score} Pontos para sua mente.</p>
+
+        <Card className="mb-8">
+          <div className="flex justify-between px-4">
+            <div className="text-center">
+              <span className="block text-2xl font-black text-slate-800">{userProfile.currentDay - 1}</span>
+              <span className="text-xs uppercase text-slate-400 font-bold">Dias</span>
+            </div>
+            <div className="w-px bg-slate-200" />
+            <div className="text-center">
+              <span className="block text-2xl font-black text-blue-600">{userProfile.points}</span>
+              <span className="text-xs uppercase text-slate-400 font-bold">Total</span>
+            </div>
+          </div>
+        </Card>
+
+        <Button size="large" onClick={() => setView('dashboard')}>Continuar</Button>
+      </div>
+    </div>
+  );
+
+  if (view === 'mood_check') {
+    return (
+      <div className="h-screen bg-slate-50 flex items-center justify-center p-6 text-center">
+        <div className="max-w-md w-full space-y-8 animate-in fade-in duration-500">
+          <h1 className="text-4xl font-black text-slate-800">{getGreeting()}, {userProfile.name}</h1>
+          <p className="text-2xl font-bold text-slate-500">Como você está se sentindo agora?</p>
+
+          <div className="space-y-4">
+            <Button size="large" variant="success" onClick={() => setView('dashboard')} className="w-full text-xl py-8">
+              <Smile className="mr-2" size={32} /> Muito Bem
+            </Button>
+            <Button size="large" variant="warning" onClick={() => setView('dashboard')} className="w-full text-xl py-8">
+              <Meh className="mr-2" size={32} /> Mais ou Menos
+            </Button>
+            <Button size="large" variant="danger" onClick={() => setView('dashboard')} className="w-full text-xl py-8 text-red-700">
+              <Frown className="mr-2" size={32} /> Cansado
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (view === 'dashboard') return (
+    <div className="min-h-screen bg-slate-100 p-6 pb-24 max-w-md mx-auto">
+      <header className="flex justify-between items-center mb-8 pt-4">
+        <div>
+          <h1 className="text-2xl font-black text-slate-800">{getGreeting()}, {userProfile.name}</h1>
+          <p className="text-slate-500 font-medium">Vamos treinar hoje?</p>
+        </div>
+        <div className="bg-white p-2 rounded-xl shadow-sm border border-slate-200">
+          <Brain className="text-blue-600" />
+        </div>
+      </header>
+
+      <Card className="mb-8 bg-gradient-to-br from-blue-600 to-indigo-700 text-white border-none shadow-blue-200 shadow-xl">
+        <div className="flex items-start justify-between mb-4">
+          <div>
+            <span className="inline-block bg-white/20 px-3 py-1 rounded-full text-xs font-bold mb-2 backdrop-blur-sm">DIA {userProfile.currentDay}</span>
+            <h2 className="text-2xl font-bold">Treino Diário</h2>
+          </div>
+        </div>
+        <div className="flex items-center gap-4 bg-white/10 p-4 rounded-2xl backdrop-blur-sm">
+          <Zap className="text-yellow-300" size={32} />
+          <div>
+            <span className="block text-lg font-bold">30 Exercícios</span>
+            <span className="text-xs opacity-70">Sessão completa de hoje</span>
+          </div>
+        </div>
+        <Button
+          variant="warning"
+          className="mt-6 w-full"
+          onClick={handleStart}
+        >
+          Começar Treino de Hoje
+        </Button>
+      </Card>
+
+      <h3 className="font-bold text-slate-800 mb-2 px-2 text-sm uppercase tracking-wider">Sua Jornada (30 Dias)</h3>
+      <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
+        <div className="grid grid-cols-10 gap-2">
+          {Array.from({ length: 30 }).map((_, i) => {
+            const dayNum = i + 1;
+            const isDone = dayNum < userProfile.currentDay;
+            const isCurrent = dayNum === userProfile.currentDay;
+
+            return (
+              <div
+                key={i}
+                className={`h-4 rounded-full transition-all duration-500
+                  ${isDone ? 'bg-green-500' : (isCurrent ? 'bg-blue-600 shadow-lg shadow-blue-200 ring-2 ring-blue-100' : 'bg-slate-100')}
+                `}
+                title={`Dia ${dayNum}`}
+              />
+            )
+          })}
+        </div>
+        <div className="flex justify-between mt-3 px-1">
+          <span className="text-[10px] font-bold text-slate-400">INÍCIO</span>
+          <span className="text-[10px] font-bold text-slate-400">DIA {userProfile.currentDay} DE 30</span>
+          <span className="text-[10px] font-bold text-slate-400">FIM</span>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="h-screen flex items-center justify-center bg-slate-50">
+      <div className="text-center space-y-6 max-w-xs">
+        <div className="bg-blue-600 w-20 h-20 rounded-3xl mx-auto flex items-center justify-center shadow-xl rotate-3">
+          <Brain className="text-white w-10 h-10" />
+        </div>
+        <div>
+          <h1 className="text-3xl font-black text-slate-800">NeuroFit</h1>
+          <p className="text-slate-400">Ginástica para o cérebro</p>
+        </div>
+        <Button size="large" onClick={() => setView('mood_check')}>Entrar</Button>
+      </div>
+    </div>
+  );
+}
